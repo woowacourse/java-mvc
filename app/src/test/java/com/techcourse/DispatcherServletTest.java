@@ -84,6 +84,22 @@ public class DispatcherServletTest {
     }
 
     @Test
+    void returnsBadRequestWhenAccountIsMissing() throws Exception {
+        assertUserLookupError(null, HttpServletResponse.SC_BAD_REQUEST, "{\"message\":\"계정을 입력해 주세요.\"}");
+    }
+
+    @Test
+    void returnsBadRequestWhenAccountIsBlank() throws Exception {
+        assertUserLookupError(" ", HttpServletResponse.SC_BAD_REQUEST, "{\"message\":\"계정을 입력해 주세요.\"}");
+    }
+
+    @Test
+    void returnsNotFoundWhenUserDoesNotExist() throws Exception {
+        assertUserLookupError("unknown-account", HttpServletResponse.SC_NOT_FOUND,
+                "{\"message\":\"해당 계정의 사용자를 찾을 수 없습니다.\"}");
+    }
+
+    @Test
     void forwardsToRegistrationForm() throws Exception {
         when(request.getRequestURI()).thenReturn("/register");
         when(request.getMethod()).thenReturn("GET");
@@ -147,5 +163,20 @@ public class DispatcherServletTest {
         verify(response).sendError(HttpServletResponse.SC_NOT_FOUND);
         verify(request, never()).getRequestDispatcher(anyString());
         verify(response, never()).sendRedirect(anyString());
+    }
+
+    private void assertUserLookupError(String account, int expectedStatus, String expectedBody) throws Exception {
+        when(request.getRequestURI()).thenReturn("/api/user");
+        when(request.getMethod()).thenReturn("GET");
+        when(request.getParameter("account")).thenReturn(account);
+
+        var body = new StringWriter();
+        when(response.getWriter()).thenReturn(new PrintWriter(body));
+
+        dispatcherServlet.service(request, response);
+
+        verify(response).setStatus(expectedStatus);
+        verify(response).setContentType(MediaType.APPLICATION_JSON_UTF8_VALUE);
+        assertThat(body.toString()).isEqualTo(expectedBody);
     }
 }

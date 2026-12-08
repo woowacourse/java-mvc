@@ -10,15 +10,29 @@ import com.techcourse.repository.InMemoryUserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import java.util.Map;
+
 @Controller
 public class UserController {
 
     @RequestMapping(value = "/api/user", method = RequestMethod.GET)
     public ModelAndView show(HttpServletRequest request, HttpServletResponse response) {
         String account = request.getParameter("account");
-        User user = InMemoryUserRepository.findByAccount(account).orElseThrow();
+        if (account == null || account.isBlank()) {
+            return jsonError(response, HttpServletResponse.SC_BAD_REQUEST, "계정을 입력해 주세요.");
+        }
 
-        ModelAndView modelAndView = new ModelAndView(new JsonView());
-        return modelAndView.addObject("user", user);
+        User user = InMemoryUserRepository.findByAccount(account).orElse(null);
+        if (user == null) {
+            return jsonError(response, HttpServletResponse.SC_NOT_FOUND, "해당 계정의 사용자를 찾을 수 없습니다.");
+        }
+
+        return new ModelAndView(new JsonView()).addObject("user", user);
+    }
+
+    private ModelAndView jsonError(HttpServletResponse response, int status, String message) {
+        response.setStatus(status);
+        return new ModelAndView(new JsonView())
+                .addObject("error", Map.of("message", message));
     }
 }
